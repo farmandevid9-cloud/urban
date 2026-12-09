@@ -1,21 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Expand, FolderOpen, X } from 'lucide-react';
 import {
   GALLERY_CATEGORIES,
   GALLERY_ITEMS,
   type GalleryCategoryId,
+  type GalleryItem,
 } from '../config/salonData';
+import { DriveStudioModal } from './DriveStudioModal';
 import { SalonImage } from './SalonImage';
 
 export function GallerySection() {
   const [activeFilter, setActiveFilter] = useState<GalleryCategoryId>('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [driveItems, setDriveItems] = useState<GalleryItem[]>([]);
+  const [driveModalOpen, setDriveModalOpen] = useState(false);
+
+  const allItems = useMemo(() => [...driveItems, ...GALLERY_ITEMS], [driveItems]);
+
+  const importedDriveIds = useMemo(
+    () => new Set(driveItems.map((item) => item.id)),
+    [driveItems]
+  );
 
   const filteredItems = useMemo(() => {
-    if (activeFilter === 'all') return GALLERY_ITEMS;
-    return GALLERY_ITEMS.filter((item) => item.category === activeFilter);
-  }, [activeFilter]);
+    if (activeFilter === 'all') return allItems;
+    return allItems.filter((item) => item.category === activeFilter);
+  }, [activeFilter, allItems]);
 
   const activeItem = lightboxIndex !== null ? filteredItems[lightboxIndex] ?? null : null;
 
@@ -44,6 +55,13 @@ export function GallerySection() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [lightboxIndex, closeLightbox, showPrev, showNext]);
 
+  const handleImportFromDrive = useCallback((item: GalleryItem) => {
+    setDriveItems((prev) => {
+      if (prev.some((existing) => existing.id === item.id)) return prev;
+      return [item, ...prev];
+    });
+  }, []);
+
   return (
     <section id="gallery" className="bg-[#FAF7F2] text-[#141416] py-16 sm:py-20 lg:py-24">
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -58,11 +76,20 @@ export function GallerySection() {
             </h2>
           </div>
 
-          <p className="text-[13px] leading-relaxed text-[#6B655D] max-w-md">
-            Illustrative portfolio imagery showcasing our signature salon aesthetic and styling
-            disciplines. Authentic client transformations can be viewed during in-salon
-            consultations.
-          </p>
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4 max-w-xl">
+            <p className="text-[13px] leading-relaxed text-[#6B655D]">
+              Illustrative portfolio imagery showcasing our signature salon aesthetic and styling
+              disciplines. Connect Google Drive to import authentic salon photographs directly.
+            </p>
+            <button
+              type="button"
+              onClick={() => setDriveModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold tracking-[0.1em] uppercase bg-[#0B0B0C] text-[#FAF7F2] hover:bg-[#C9A96E] hover:text-[#0B0B0C] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#141416]"
+            >
+              <FolderOpen className="w-4 h-4" aria-hidden="true" />
+              <span>Google Drive Media</span>
+            </button>
+          </div>
         </div>
 
         {/* Category Filters */}
@@ -134,12 +161,8 @@ export function GallerySection() {
                   <figcaption className="absolute inset-x-0 bottom-0 p-5 text-[#FAF7F2]">
                     <div className="flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-[#DFC693] mb-1">
                       <span>{item.categoryLabel}</span>
-                      {item.isIllustrative && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>Illustrative</span>
-                        </>
-                      )}
+                      <span aria-hidden="true">·</span>
+                      <span>{item.isIllustrative ? 'Illustrative' : 'Salon Drive'}</span>
                     </div>
                     <h3 className="font-serif text-lg font-medium text-[#FAF7F2]">
                       {item.title}
@@ -205,12 +228,10 @@ export function GallerySection() {
               <div>
                 <div className="flex items-center gap-2 text-xs tracking-[0.12em] uppercase text-[#DFC693]">
                   <span>{activeItem.categoryLabel}</span>
-                  {activeItem.isIllustrative && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Illustrative Photo</span>
-                    </>
-                  )}
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {activeItem.isIllustrative ? 'Illustrative Photo' : 'Google Drive Salon Photo'}
+                  </span>
                 </div>
                 <h3 className="font-serif text-xl font-medium mt-1">{activeItem.title}</h3>
                 <p className="text-[13px] text-[#EFE8DC]/75 mt-0.5">{activeItem.caption}</p>
@@ -222,6 +243,14 @@ export function GallerySection() {
           </div>
         </div>
       )}
+
+      {/* Google Drive Salon Media Studio Modal */}
+      <DriveStudioModal
+        isOpen={driveModalOpen}
+        onClose={() => setDriveModalOpen(false)}
+        onImportToGallery={handleImportFromDrive}
+        importedDriveIds={importedDriveIds}
+      />
     </section>
   );
 }
