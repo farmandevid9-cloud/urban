@@ -1,0 +1,6 @@
+{
+  "name": "THE URBAN CLUB SALON",
+  "description": "Luxury hair, beauty, skin care and bridal makeup salon at Dodhpur Chauraha, Civil Lines, Aligarh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
